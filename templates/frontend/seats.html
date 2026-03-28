@@ -1,0 +1,281 @@
+{% extends 'frontend/base.html' %}
+{% block title %}Select Seat — {{ movie.title }} | CineBook{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-wrap {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 3rem 2rem;
+    }
+
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 0.9rem;
+        margin-bottom: 2rem;
+        transition: color 0.2s;
+    }
+    .back-link:hover { color: var(--text); }
+
+    /* Movie hero */
+    .movie-hero {
+        display: flex;
+        gap: 2rem;
+        align-items: flex-start;
+        margin-bottom: 3rem;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 1.5rem;
+    }
+    .movie-poster-sm {
+        width: 100px;
+        min-width: 100px;
+        border-radius: 10px;
+        overflow: hidden;
+        aspect-ratio: 2/3;
+        background: var(--bg3);
+    }
+    .movie-poster-sm img { width: 100%; height: 100%; object-fit: cover; }
+    .movie-poster-sm .placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 2rem; }
+    .movie-details h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .movie-details .meta { color: var(--muted); font-size: 0.9rem; display: flex; flex-wrap: wrap; gap: 0.8rem; }
+    .movie-details .meta span { display: flex; align-items: center; gap: 0.3rem; }
+
+    /* Legend */
+    .legend {
+        display: flex;
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+    }
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+        color: var(--muted);
+    }
+    .dot {
+        width: 18px;
+        height: 18px;
+        border-radius: 4px;
+    }
+    .dot-available { background: var(--bg3); border: 2px solid rgba(255,255,255,0.15); }
+    .dot-booked { background: #2c2c2c; border: 2px solid #222; }
+    .dot-selected { background: var(--accent); }
+
+    /* Screen */
+    .screen-wrap {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    .screen {
+        display: inline-block;
+        width: 70%;
+        height: 8px;
+        background: linear-gradient(90deg, transparent, rgba(229,9,20,0.4), rgba(255,107,53,0.4), transparent);
+        border-radius: 50%;
+        box-shadow: 0 0 24px rgba(229,9,20,0.3);
+        margin-bottom: 0.5rem;
+    }
+    .screen-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; }
+
+    /* Seat map */
+    .seat-map {
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 2rem;
+        overflow-x: auto;
+    }
+
+    .seat-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.6rem;
+    }
+    .row-label {
+        width: 24px;
+        font-size: 0.75rem;
+        color: var(--muted);
+        font-weight: 600;
+        text-align: center;
+        flex-shrink: 0;
+    }
+    .aisle { width: 1rem; flex-shrink: 0; }
+
+    .seat {
+        width: 38px;
+        height: 38px;
+        border-radius: 8px 8px 4px 4px;
+        border: none;
+        cursor: pointer;
+        font-size: 0.7rem;
+        font-weight: 600;
+        font-family: inherit;
+        color: var(--muted);
+        transition: all 0.15s;
+        flex-shrink: 0;
+        background: var(--bg3);
+        border: 1.5px solid rgba(255,255,255,0.08);
+        position: relative;
+    }
+    .seat:hover:not(.seat-booked) {
+        background: rgba(229,9,20,0.2);
+        border-color: rgba(229,9,20,0.5);
+        color: var(--text);
+        transform: translateY(-2px);
+    }
+    .seat.seat-booked {
+        background: #1a1a1a;
+        border-color: #222;
+        color: #333;
+        cursor: not-allowed;
+    }
+    .seat.seat-selected {
+        background: var(--accent) !important;
+        border-color: var(--accent) !important;
+        color: white !important;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 16px rgba(229,9,20,0.4);
+    }
+
+    /* Booking panel */
+    .booking-panel {
+        margin-top: 2rem;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 1.5rem 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .selected-info { font-size: 1rem; color: var(--muted); }
+    .selected-info strong { color: var(--text); font-size: 1.2rem; }
+    .selected-seat-display { color: var(--accent); font-size: 1.4rem; font-weight: 800; }
+
+    #confirm-form { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-wrap">
+    <a href="{% url 'movies' %}" class="back-link" id="back-to-movies">← Back to Movies</a>
+
+    <!-- Movie Info -->
+    <div class="movie-hero">
+        <div class="movie-poster-sm">
+            {% if movie.poster_url %}
+                <img src="{{ movie.poster_url }}" alt="{{ movie.title }}">
+            {% else %}
+                <div class="placeholder">🎬</div>
+            {% endif %}
+        </div>
+        <div class="movie-details">
+            <h1>{{ movie.title }}</h1>
+            <div class="meta">
+                {% if movie.release_date %}<span>📅 {{ movie.release_date|slice:":4" }}</span>{% endif %}
+                {% if movie.vote_average %}<span>⭐ {{ movie.vote_average|floatformat:1 }}/10</span>{% endif %}
+                {% if movie.runtime %}<span>🕐 {{ movie.runtime }} min</span>{% endif %}
+                {% if movie.genres %}
+                    <span>🎭 {% for g in movie.genres %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+                {% endif %}
+            </div>
+            {% if movie.overview %}
+                <p style="margin-top: 0.8rem; font-size: 0.88rem; color: var(--muted); line-height: 1.6; max-width: 600px;">
+                    {{ movie.overview|truncatechars:200 }}
+                </p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="legend">
+        <div class="legend-item"><div class="dot dot-available"></div> Available</div>
+        <div class="legend-item"><div class="dot dot-booked"></div> Booked</div>
+        <div class="legend-item"><div class="dot dot-selected"></div> Your selection</div>
+    </div>
+
+    <!-- Screen indicator -->
+    <div class="screen-wrap">
+        <div class="screen"></div>
+        <div class="screen-label">Screen / Stage</div>
+    </div>
+
+    <!-- Seat Map -->
+    <div class="seat-map" id="seat-map">
+        {% for row in rows %}
+        <div class="seat-row">
+            <div class="row-label">{{ row }}</div>
+            {% for num in seats_per_row %}
+                {% with seat_id=row|add:num|stringformat:"s" %}
+                {% if num == 5 %}<div class="aisle"></div>{% endif %}
+                <button
+                    type="button"
+                    class="seat {% if row|add:num|stringformat:'s' in booked_set %}seat-booked{% endif %}"
+                    id="seat-{{ row }}{{ num }}"
+                    data-seat="{{ row }}{{ num }}"
+                    {% if row|add:num|stringformat:'s' in booked_set %}disabled title="Already booked"{% endif %}
+                    onclick="selectSeat(this)"
+                >{{ row }}{{ num }}</button>
+                {% endwith %}
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Booking Panel -->
+    <div class="booking-panel" id="booking-panel">
+        <div class="selected-info" id="selected-info">
+            <span id="no-selection">👆 Click a seat to select it</span>
+            <span id="has-selection" style="display:none;">
+                Selected: <span class="selected-seat-display" id="selected-seat-label">—</span>
+            </span>
+        </div>
+
+        <form id="confirm-form" method="POST" action="{% url 'confirm-booking' %}">
+            {% csrf_token %}
+            <input type="hidden" name="movie_id" value="{{ movie.id }}">
+            <input type="hidden" name="movie_title" value="{{ movie.title }}">
+            <input type="hidden" name="movie_poster" value="{{ movie.poster_path|default:'' }}">
+            <input type="hidden" name="movie_release" value="{{ movie.release_date|default:'' }}">
+            <input type="hidden" name="seat" id="seat-input" value="">
+            <button type="submit" class="btn btn-primary" id="confirm-btn" style="padding: 0.85rem 2rem; font-size: 1rem;">
+                🎟 Confirm Booking
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    let selectedBtn = null;
+
+    function selectSeat(btn) {
+        if (btn.classList.contains('seat-booked')) return;
+
+        // Deselect previous
+        if (selectedBtn) selectedBtn.classList.remove('seat-selected');
+
+        // Select new
+        btn.classList.add('seat-selected');
+        selectedBtn = btn;
+
+        const seat = btn.dataset.seat;
+        document.getElementById('seat-input').value = seat;
+        document.getElementById('selected-seat-label').textContent = 'Seat ' + seat;
+        document.getElementById('no-selection').style.display = 'none';
+        document.getElementById('has-selection').style.display = 'inline';
+        document.getElementById('confirm-form').style.display = 'block';
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,246 @@
+{% extends 'frontend/base.html' %}
+{% block title %}Booking Confirmed — CineBook{% endblock %}
+
+{% block extra_css %}
+<style>
+    .confirm-wrap {
+        max-width: 600px;
+        margin: 4rem auto;
+        padding: 0 1.5rem;
+        text-align: center;
+    }
+
+    .success-icon {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, rgba(46,213,115,0.2), rgba(46,213,115,0.05));
+        border: 2px solid rgba(46,213,115,0.4);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.2rem;
+        margin: 0 auto 1.5rem;
+        animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+
+    @keyframes popIn {
+        from { transform: scale(0); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+    }
+
+    h1 { font-size: 1.8rem; font-weight: 800; margin-bottom: 0.5rem; animation: fadeUp 0.5s ease 0.1s both; }
+    .sub { color: var(--muted); margin-bottom: 2.5rem; animation: fadeUp 0.5s ease 0.2s both; }
+
+    @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(12px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Ticket card */
+    .ticket {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        overflow: hidden;
+        animation: fadeUp 0.5s ease 0.3s both;
+        position: relative;
+    }
+
+    .ticket::before, .ticket::after {
+        content: '';
+        position: absolute;
+        width: 32px;
+        height: 32px;
+        background: var(--bg);
+        border-radius: 50%;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 2;
+    }
+    .ticket::before { left: -16px; }
+    .ticket::after { right: -16px; }
+
+    .ticket-header {
+        background: linear-gradient(135deg, var(--accent), #c0060f);
+        padding: 1.5rem 2rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        position: relative;
+    }
+    .ticket-poster {
+        width: 60px;
+        min-width: 60px;
+        border-radius: 8px;
+        overflow: hidden;
+        aspect-ratio: 2/3;
+        background: rgba(0,0,0,0.3);
+    }
+    .ticket-poster img { width: 100%; height: 100%; object-fit: cover; }
+    .ticket-poster-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+    .ticket-movie-name { font-size: 1.1rem; font-weight: 700; }
+    .ticket-movie-sub { font-size: 0.8rem; opacity: 0.8; margin-top: 0.3rem; }
+
+    .ticket-divider {
+        height: 1px;
+        background: repeating-linear-gradient(90deg, var(--border) 0px, var(--border) 8px, transparent 8px, transparent 16px);
+        margin: 0 2rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .ticket-body {
+        padding: 1.5rem 2rem;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.2rem;
+        text-align: left;
+    }
+    .ticket-field label {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--muted);
+        display: block;
+        margin-bottom: 0.3rem;
+    }
+    .ticket-field span { font-size: 1rem; font-weight: 700; color: var(--text); }
+    .seat-highlight { font-size: 2rem !important; color: var(--accent) !important; }
+    .ticket-id { font-size: 0.68rem !important; font-weight: 500 !important; font-family: monospace; color: var(--muted) !important; word-break: break-all; }
+
+    /* QR Section */
+    .qr-section {
+        padding: 0 2rem 1.5rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.8rem;
+        border-top: 1px solid var(--border);
+        margin-top: 0.5rem;
+    }
+    .qr-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        color: var(--muted);
+        margin-top: 1.2rem;
+    }
+    .qr-frame {
+        width: 180px;
+        height: 180px;
+        background: #fff;
+        border-radius: 16px;
+        padding: 10px;
+        border: 2px solid rgba(229,9,20,0.3);
+        box-shadow: 0 0 32px rgba(229,9,20,0.15);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .qr-frame img {
+        width: 100%;
+        border-radius: 8px;
+    }
+    .qr-hint {
+        font-size: 0.78rem;
+        color: var(--muted);
+        max-width: 260px;
+        text-align: center;
+        line-height: 1.5;
+    }
+
+    .ticket-footer {
+        padding: 0.9rem 2rem;
+        background: var(--bg2);
+        border-top: 1px solid var(--border);
+        font-size: 0.78rem;
+        color: var(--muted);
+        text-align: center;
+    }
+
+    .actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        margin-top: 2rem;
+        animation: fadeUp 0.5s ease 0.45s both;
+        flex-wrap: wrap;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="confirm-wrap">
+    <div class="success-icon">✅</div>
+    <h1>Booking Confirmed!</h1>
+    <p class="sub">Present the QR code below at the entrance. Enjoy the show! 🍿</p>
+
+    <div class="ticket">
+        <!-- Header -->
+        <div class="ticket-header">
+            <div class="ticket-poster">
+                {% if booking.movie_poster_path %}
+                    <img src="https://image.tmdb.org/t/p/w200{{ booking.movie_poster_path }}" alt="{{ booking.movie_title }}">
+                {% else %}
+                    <div class="ticket-poster-placeholder">🎬</div>
+                {% endif %}
+            </div>
+            <div>
+                <div class="ticket-movie-name">{{ booking.movie_title }}</div>
+                {% if booking.movie_release_date %}
+                    <div class="ticket-movie-sub">📅 {{ booking.movie_release_date|slice:":4" }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="ticket-divider"></div>
+
+        <!-- Details -->
+        <div class="ticket-body">
+            <div class="ticket-field">
+                <label>Guest</label>
+                <span>{{ booking.user.username }}</span>
+            </div>
+            <div class="ticket-field">
+                <label>Seat</label>
+                <span class="seat-highlight">{{ booking.seat_label }}</span>
+            </div>
+            <div class="ticket-field">
+                <label>Status</label>
+                <span>✅ Confirmed</span>
+            </div>
+            <div class="ticket-field">
+                <label>Booked At</label>
+                <span style="font-size:0.88rem;">{{ booking.booked_at|date:"d M Y, H:i" }}</span>
+            </div>
+            <div class="ticket-field" style="grid-column: 1/-1;">
+                <label>Booking ID</label>
+                <span class="ticket-id">{{ booking.id }}</span>
+            </div>
+        </div>
+
+        <!-- QR Code -->
+        <div class="qr-section">
+            <div class="qr-label">🔲 Entry QR Code</div>
+            <div class="qr-frame" id="qr-frame">
+                {% if booking.qr_image %}
+                    <img src="{{ booking.qr_image.url }}" alt="QR Code for Ticket {{ booking.id }}" id="qr-img">
+                {% else %}
+                    <span style="color: var(--muted); font-size: 0.8rem;">QR generating…</span>
+                {% endif %}
+            </div>
+            <p class="qr-hint">Scan this code at the theatre entrance to verify your seat.</p>
+        </div>
+
+        <div class="ticket-footer">
+            Valid for one entry only · This ticket cannot be transferred
+        </div>
+    </div>
+
+    <div class="actions">
+        <a href="{% url 'movies' %}" class="btn btn-secondary" id="book-another-btn">🎬 Book Another</a>
+        <a href="{% url 'verify-ticket' %}" class="btn btn-primary" id="view-tickets-btn">🎟 My Tickets</a>
+    </div>
+</div>
+{% endblock %}

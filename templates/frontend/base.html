@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CineBook{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #e6e9ef; /* Bright clay surface */
+            --bg2: #dde0e8;
+            --bg3: #d3d7e2;
+            --card: #e6e9ef;
+            --border: rgba(255,255,255,0.7); /* Bright border for highlight */
+            --accent: #ff4757;
+            --accent2: #ff6b81;
+            --gold: #ffa502;
+            --text: #2f3542;
+            --muted: #747d8c;
+            --radius: 28px;
+            --shadow-outer: 12px 12px 24px rgba(166, 180, 200, 0.6), -8px -8px 20px rgba(255, 255, 255, 0.9);
+            --shadow-inner: inset 4px 4px 10px rgba(255,255,255,0.9), inset -4px -4px 10px rgba(166,180,200,0.5);
+            --clay-box: var(--shadow-outer), var(--shadow-inner);
+            --clay-btn-up: 6px 6px 12px rgba(166, 180, 200, 0.6), -6px -6px 12px rgba(255, 255, 255, 0.9), inset 2px 2px 6px rgba(255,255,255,0.8), inset -2px -2px 6px rgba(166,180,200,0.3);
+            --clay-btn-down: inset 6px 6px 12px rgba(166, 180, 200, 0.7), inset -6px -6px 12px rgba(255, 255, 255, 0.9);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* ── Header ── */
+        header {
+            background: rgba(230, 233, 239, 0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            text-decoration: none;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        nav { display: flex; align-items: center; gap: 1rem; }
+
+        nav a {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            padding: 0.4rem 0.9rem;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        nav a:hover { color: var(--text); background: var(--bg3); }
+
+        .nav-user {
+            font-size: 0.85rem;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .nav-user span { color: var(--text); font-weight: 600; }
+
+        .btn-logout {
+            background: rgba(229,9,20,0.15);
+            color: var(--accent) !important;
+            border: 1px solid rgba(229,9,20,0.3);
+        }
+        .btn-logout:hover { background: rgba(229,9,20,0.25) !important; }
+
+        /* ── Main ── */
+        main { min-height: calc(100vh - 64px); }
+
+        /* ── Alerts ── */
+        .alert {
+            padding: 0.9rem 1.2rem;
+            border-radius: var(--radius);
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+        }
+        .alert-error { background: rgba(229,9,20,0.15); border: 1px solid rgba(229,9,20,0.3); color: #ff6b6b; }
+        .alert-success { background: rgba(46,213,115,0.12); border: 1px solid rgba(46,213,115,0.3); color: #2ed573; }
+
+        /* ── Cards / Panels (Claymorphism effect) ── */
+        .card, .panel {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--clay-box);
+            backdrop-filter: blur(8px);
+        }
+
+        /* ── Buttons (Clay effect) ── */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.8rem 1.6rem;
+            border-radius: 50px; /* pill shape */
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.17, 0.67, 0.83, 0.67);
+            text-decoration: none;
+            border: none;
+            box-shadow: var(--clay-btn-up);
+        }
+        .btn:active {
+            box-shadow: var(--clay-btn-down);
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #ff6b81);
+            color: white;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            /* Red clay inner styling override */
+            box-shadow: 6px 6px 12px rgba(255, 71, 87, 0.3), -6px -6px 12px rgba(255, 255, 255, 0.9), inset 2px 2px 6px rgba(255,255,255,0.5), inset -2px -2px 6px rgba(200, 20, 40, 0.3);
+        }
+        .btn-primary:active {
+            box-shadow: inset 6px 6px 12px rgba(200, 20, 40, 0.4), inset -6px -6px 12px rgba(255, 255, 255, 0.8);
+        }
+
+        .btn-secondary {
+            background: var(--bg2);
+            color: var(--text);
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, var(--gold), #ffc312);
+            color: #2f3542;
+            box-shadow: 6px 6px 12px rgba(255, 165, 2, 0.3), -6px -6px 12px rgba(255, 255, 255, 0.9), inset 2px 2px 6px rgba(255,255,255,0.6), inset -2px -2px 6px rgba(200, 120, 0, 0.3);
+        }
+        .btn-gold:active {
+            box-shadow: inset 6px 6px 12px rgba(200, 120, 0, 0.4), inset -6px -6px 12px rgba(255, 255, 255, 0.8);
+        }
+
+        /* ── Forms ── */
+        .form-group { margin-bottom: 1.2rem; }
+        .form-group label { display: block; margin-bottom: 0.4rem; font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+        .form-group input {
+            width: 100%;
+            padding: 0.7rem 1rem;
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus { outline: none; border-color: var(--accent); }
+
+        /* ── Footer ── */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--muted);
+            font-size: 0.8rem;
+            border-top: 1px solid var(--border);
+            margin-top: 4rem;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <header>
+        <a href="{% url 'home' %}" class="logo">🎬 CineBook</a>
+        <nav>
+            {% if user.is_authenticated %}
+                <div class="nav-user">Hello, <span>{{ user.username }}</span></div>
+                <a href="{% url 'movies' %}">Browse Movies</a>
+                <a href="{% url 'verify-ticket' %}">My Tickets</a>
+                <a href="{% url 'logout' %}" class="btn-logout">Logout</a>
+            {% else %}
+                <a href="{% url 'login' %}">Login</a>
+                <a href="{% url 'register' %}">Register</a>
+            {% endif %}
+        </nav>
+    </header>
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+    <footer>&copy; 2025 CineBook — Powered by TMDB</footer>
+</body>
+</html>

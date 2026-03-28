@@ -1,0 +1,176 @@
+{% extends 'frontend/base.html' %}
+{% block title %}CineBook — Your Cinema Experience{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero {
+        min-height: calc(100vh - 64px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 4rem 2rem;
+        background:
+            radial-gradient(ellipse 80% 50% at 50% -10%, rgba(229,9,20,0.18) 0%, transparent 60%),
+            radial-gradient(ellipse 60% 40% at 80% 80%, rgba(255,107,53,0.08) 0%, transparent 50%),
+            var(--bg);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .hero::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+            radial-gradient(circle at 20% 30%, rgba(229,9,20,0.04) 0%, transparent 40%),
+            radial-gradient(circle at 80% 60%, rgba(255,107,53,0.04) 0%, transparent 40%);
+        pointer-events: none;
+    }
+
+    .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.4rem 1rem;
+        border-radius: 100px;
+        background: rgba(255, 71, 87, 0.12);
+        border: 1px solid rgba(255, 71, 87, 0.3);
+        color: var(--accent);
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        margin-bottom: 1.5rem;
+        animation: fadeInDown 0.6s ease both;
+    }
+
+    h1.hero-title {
+        font-size: clamp(2.5rem, 6vw, 4.5rem);
+        font-weight: 800;
+        line-height: 1.1;
+        letter-spacing: -2px;
+        margin-bottom: 1.2rem;
+        animation: fadeInUp 0.6s ease 0.1s both;
+    }
+
+    h1.hero-title span {
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .hero-sub {
+        font-size: 1.1rem;
+        color: var(--muted);
+        max-width: 500px;
+        line-height: 1.7;
+        margin-bottom: 3rem;
+        animation: fadeInUp 0.6s ease 0.2s both;
+    }
+
+    .hero-actions {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        justify-content: center;
+        animation: fadeInUp 0.6s ease 0.3s both;
+    }
+
+    .hero-actions .btn {
+        padding: 0.85rem 2rem;
+        font-size: 1rem;
+        border-radius: 10px;
+    }
+
+    .hero-stats {
+        display: flex;
+        gap: 3rem;
+        margin-top: 4rem;
+        animation: fadeInUp 0.6s ease 0.4s both;
+    }
+
+    .stat { text-align: center; }
+    .stat-num { font-size: 1.8rem; font-weight: 800; color: var(--text); }
+    .stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 0.2rem; }
+
+    .features {
+        display: flex;
+        gap: 1rem;
+        margin-top: 5rem;
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 800px;
+        animation: fadeInUp 0.6s ease 0.5s both;
+    }
+
+    .feature-chip {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 100px;
+        font-size: 0.85rem;
+        color: var(--muted);
+    }
+
+    @keyframes fadeInDown {
+        from { opacity: 0; transform: translateY(-16px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-badge">🎬 Now Showing — Live Movies from TMDB</div>
+
+    <h1 class="hero-title">
+        Book Your Perfect<br><span>Cinema Experience</span>
+    </h1>
+
+    <p class="hero-sub">
+        Browse thousands of movies, pick your favourite seat,
+        and get your digital ticket in seconds.
+    </p>
+
+    <div class="hero-actions">
+        <a href="{% url 'movies' %}" class="btn btn-primary" id="browse-movies-btn">
+            🎥 Browse &amp; Book Tickets
+        </a>
+        <a href="{% url 'verify-ticket' %}" class="btn btn-secondary" id="verify-ticket-btn">
+            🎟 Verify My Ticket
+        </a>
+    </div>
+
+    <div class="hero-stats">
+        <div class="stat">
+            <div class="stat-num">500+</div>
+            <div class="stat-label">Movies</div>
+        </div>
+        <div class="stat">
+            <div class="stat-num">80</div>
+            <div class="stat-label">Seats</div>
+        </div>
+        <div class="stat">
+            <div class="stat-num">Instant</div>
+            <div class="stat-label">E-Ticket</div>
+        </div>
+    </div>
+
+    <div class="features">
+        <div class="feature-chip">✅ Instant booking</div>
+        <div class="feature-chip">🪑 Real-time seat map</div>
+        <div class="feature-chip">📱 Digital tickets</div>
+        <div class="feature-chip">🔒 Secure &amp; fast</div>
+    </div>
+</section>
+{% endblock %}

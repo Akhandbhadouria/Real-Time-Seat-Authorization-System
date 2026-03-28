@@ -1,0 +1,502 @@
+{% extends 'frontend/base.html' %}
+{% block title %}Scan & Verify Tickets — CineBook{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-wrap { max-width: 1200px; margin: 0 auto; padding: 3rem 2rem; }
+
+    h1 { font-size: 1.8rem; font-weight: 800; margin-bottom: 0.4rem; }
+    .sub { color: var(--muted); margin-bottom: 2.5rem; font-size: 0.95rem; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 0; margin-bottom: 2rem; background: var(--bg2); border-radius: 12px; padding: 4px; border: 1px solid var(--border); width: fit-content; }
+    .tab-btn {
+        padding: 0.55rem 1.4rem; border-radius: 9px; border: none; background: transparent;
+        color: var(--muted); font-family: inherit; font-size: 0.9rem; font-weight: 600;
+        cursor: pointer; transition: all 0.2s;
+    }
+    .tab-btn.active { background: var(--card); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+
+    /* Columns layout */
+    .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; align-items: start; }
+    @media (max-width: 980px) { .three-col { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 768px) { .three-col { grid-template-columns: 1fr; } }
+
+    /* ── Panels ── */
+    .panel {
+        overflow: hidden;
+    }
+    .panel-header {
+        padding: 1.1rem 1.5rem;
+        border-bottom: 1px solid var(--border);
+        font-weight: 700;
+        font-size: 0.95rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .panel-body { padding: 1.4rem; }
+
+    /* ── Seat Animation ── */
+    .seat-badge {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 6px 16px; border-radius: 20px; font-size: 0.85rem; font-weight: 600;
+        transition: all 0.35s; border: 1px solid rgba(229,9,20,0.4);
+        background: rgba(229,9,20,0.1); color: #ff6b6b;
+        margin-top: 1rem;
+    }
+    .seat-badge.open {
+        background: rgba(46,213,115,0.1); border-color: rgba(46,213,115,0.4); color: #2ed573;
+    }
+    .seat-dot {
+        width: 8px; height: 8px; border-radius: 50%; background: #ff6b6b; transition: background 0.35s;
+    }
+    .seat-badge.open .seat-dot { background: #2ed573; }
+
+    /* ── Scanner ── */
+    .camera-wrap {
+        position: relative;
+        background: #000;
+        border-radius: 12px;
+        overflow: hidden;
+        aspect-ratio: 1;
+        width: 100%;
+    }
+    #camera-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #qr-canvas { display: none; }
+
+    .scan-overlay {
+        position: absolute; inset: 0;
+        display: flex; align-items: center; justify-content: center;
+        pointer-events: none;
+    }
+    .scan-frame {
+        width: 62%; aspect-ratio: 1;
+        border: 2px solid rgba(229,9,20,0.9);
+        border-radius: 12px;
+        box-shadow: 0 0 0 9999px rgba(0,0,0,0.45);
+        position: relative;
+    }
+    .scan-line {
+        position: absolute; left: 4px; right: 4px; height: 2px;
+        background: linear-gradient(90deg, transparent, var(--accent), transparent);
+        animation: scanMove 2s ease-in-out infinite;
+        border-radius: 2px;
+    }
+    @keyframes scanMove { 0%,100% { top: 4px; } 50% { top: calc(100% - 6px); } }
+    .scan-frame::before, .scan-frame::after, .sc-bl, .sc-br {
+        content: ''; position: absolute; width: 20px; height: 20px;
+        border-color: var(--accent); border-style: solid;
+    }
+    .scan-frame::before { top:-2px; left:-2px; border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+    .scan-frame::after  { top:-2px; right:-2px; border-width: 3px 3px 0 0; border-radius: 0 4px 0 0; }
+    .sc-bl { bottom:-2px; left:-2px;  border-width: 0 0 3px 3px; border-radius: 0 0 0 4px; }
+    .sc-br { bottom:-2px; right:-2px; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+
+    .camera-placeholder {
+        width: 100%; aspect-ratio: 1;
+        background: var(--bg3); border-radius: 12px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        color: var(--muted); gap: 0.6rem;
+    }
+    .camera-placeholder .icon { font-size: 2.5rem; }
+    .camera-placeholder p { font-size: 0.85rem; text-align: center; max-width: 180px; line-height: 1.5; }
+
+    #start-btn { width: 100%; justify-content: center; padding: 0.8rem; margin-top: 1rem; }
+    #stop-btn  { width: 100%; justify-content: center; padding: 0.8rem; margin-top: 1rem;
+        display: none; background: var(--bg3); color: var(--muted); border: 1px solid var(--border); }
+    #stop-btn:hover { color: var(--text); }
+
+    .scan-status {
+        margin-top: 1rem; padding: 0.7rem 1rem; border-radius: 8px;
+        font-size: 0.85rem; text-align: center; min-height: 40px;
+        display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+        transition: all 0.3s;
+    }
+    .s-idle     { background: var(--bg3); color: var(--muted); }
+    .s-scanning { background: rgba(255,193,7,0.12); border: 1px solid rgba(255,193,7,0.3); color: #ffc107; }
+    .s-success  { background: rgba(46,213,115,0.12); border: 1px solid rgba(46,213,115,0.3); color: #2ed573; }
+    .s-error    { background: rgba(229,9,20,0.12);   border: 1px solid rgba(229,9,20,0.25); color: #ff6b6b; }
+    .s-used     { background: rgba(255,159,67,0.12); border: 1px solid rgba(255,159,67,0.3); color: #ff9f43; }
+
+    /* Manual input */
+    .manual-input-wrap { display: flex; flex-direction: column; gap: 1rem; }
+    .manual-input-wrap input {
+        padding: 0.75rem 1rem; background: var(--bg3); border: 1px solid var(--border);
+        border-radius: 10px; color: var(--text); font-family: inherit; font-size: 0.95rem;
+    }
+    .manual-input-wrap input:focus { outline: none; border-color: var(--accent); }
+    .manual-input-wrap input::placeholder { color: var(--muted); }
+    .manual-input-wrap .btn { width: 100%; justify-content: center; padding: 0.8rem; }
+    .manual-hint { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+
+    /* ── Result panel ── */
+    .result-panel { min-height: 200px; display: flex; flex-direction: column; }
+    .result-placeholder {
+        padding: 3rem 1.5rem; flex: 1;
+        display: flex; flex-direction: column; align-items: center;
+        justify-content: center; color: var(--muted); gap: 0.6rem; text-align: center;
+    }
+    .result-placeholder .icon { font-size: 2.5rem; }
+
+    .badge {
+        display: inline-flex; align-items: center; gap: 0.4rem;
+        padding: 0.4rem 1rem; border-radius: 100px;
+        font-size: 0.8rem; font-weight: 700; margin-bottom: 1.2rem;
+    }
+    .badge-ok     { background: rgba(46,213,115,0.15); border: 1px solid rgba(46,213,115,0.3); color: #2ed573; }
+    .badge-used   { background: rgba(255,159,67,0.15); border: 1px solid rgba(255,159,67,0.3); color: #ff9f43; }
+    .badge-invalid{ background: rgba(229,9,20,0.12);   border: 1px solid rgba(229,9,20,0.25); color: #ff6b6b; }
+
+    .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .rf label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); display: block; margin-bottom: 0.25rem; }
+    .rf span { font-weight: 600; }
+    .seat-big { font-size: 1.8rem !important; color: var(--accent) !important; }
+
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-wrap">
+    <h1>🎟 Scan &amp; Verify Tickets</h1>
+    <p class="sub">Present a QR code to unlock the theater seat.</p>
+
+    <div class="tabs" id="tab-switcher">
+        <button class="tab-btn active" onclick="switchTab('camera')" id="tab-camera">📷 Camera Scan</button>
+        <button class="tab-btn" onclick="switchTab('manual')" id="tab-manual">✍️ Manual Token</button>
+    </div>
+
+    <div class="three-col">
+        <!-- ── LEFT: Seat Animation ── -->
+        <div class="panel" style="display:flex; flex-direction:column; align-items:center;">
+            <div class="panel-header" style="width:100%;">🎭 Theater Seat</div>
+            <div class="panel-body" style="width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; flex:1;">
+                
+                <svg width="100%" height="auto" viewBox="0 0 340 295" style="max-width:260px; overflow:visible;">
+                    <!-- FLOOR -->
+                    <rect x="40" y="268" width="260" height="10" rx="3" fill="#b0a090"/>
+                    <rect x="40" y="275" width="260" height="3" fill="#8a7a6a"/>
+                
+                    <!-- BACK LEG -->
+                    <rect x="68" y="180" width="14" height="90" rx="3" fill="#5a3e2b"/>
+                    <rect x="68" y="180" width="14" height="90" rx="3" fill="none" stroke="#3d2a1a" stroke-width="0.5"/>
+                
+                    <!-- FRONT LEG -->
+                    <rect x="190" y="220" width="14" height="50" rx="3" fill="#5a3e2b"/>
+                    <rect x="190" y="220" width="14" height="50" rx="3" fill="none" stroke="#3d2a1a" stroke-width="0.5"/>
+                
+                    <!-- BASE CONNECTOR -->
+                    <rect x="68" y="258" width="136" height="10" rx="3" fill="#4a3020"/>
+                
+                    <!-- BACKREST -->
+                    <polygon points="62,90 86,90 90,182 58,182" fill="#9b1f1f"/>
+                    <polygon points="62,90 86,90 90,182 58,182" fill="none" stroke="#6d1414" stroke-width="1"/>
+                    <polygon points="66,98 82,98 85,174 63,174" fill="#b02828" opacity="0.4"/>
+                    <ellipse cx="74" cy="90" rx="12" ry="5" fill="#9b1f1f" stroke="#6d1414" stroke-width="1"/>
+                
+                    <!-- ARMREST -->
+                    <rect x="56" y="128" width="36" height="9" rx="4" fill="#5a3e2b" stroke="#3d2a1a" stroke-width="0.5"/>
+                
+                    <!-- SEAT CUSHION (rotates) -->
+                    <g id="seat-group" style="transform-origin:75px 182px; transform:rotate(-90deg); transition:transform 0.7s cubic-bezier(0.4,0,0.2,1);">
+                      <rect x="75" y="157" width="130" height="28" rx="6" fill="#c0392b" stroke="#8b1a1a" stroke-width="1"/>
+                      <rect x="82" y="160" width="60" height="6" rx="3" fill="#dd4444" opacity="0.35"/>
+                      <rect x="82" y="162" width="116" height="16" rx="4" fill="none" stroke="#e88888" stroke-width="0.8" stroke-dasharray="4 3" opacity="0.5"/>
+                      <rect x="75" y="182" width="130" height="8" rx="0" fill="#8b1a1a"/>
+                    </g>
+                
+                    <!-- LABELS -->
+                    
+                </svg>
+
+                <div class="seat-badge" id="seat-badge">
+                  <div class="seat-dot" id="seat-dot"></div>
+                  <span id="seat-badge-txt">Locked (Folded)</span>
+                </div>
+                <p style="margin-top:0.8rem; font-size:0.75rem; color:var(--muted); text-align:center;">Seat opens on successful verification.</p>
+            </div>
+        </div>
+
+        <!-- ── MIDDLE: Scanner / Manual ── -->
+        <div class="panel">
+            <div class="panel-header" id="left-header">📷 QR Scanner</div>
+            <div class="panel-body">
+
+                <!-- Camera tab -->
+                <div id="camera-tab">
+                    <div class="camera-wrap" id="camera-wrap">
+                        <div class="camera-placeholder" id="cam-placeholder">
+                            <div class="icon">📷</div>
+                            <p>Press Start to scan</p>
+                        </div>
+                        <video id="camera-video" autoplay playsinline muted style="display:none; width:100%; height:100%; object-fit:cover;"></video>
+                        <canvas id="qr-canvas" style="display:none;"></canvas>
+                        <div class="scan-overlay" id="scan-overlay" style="display:none;">
+                            <div class="scan-frame">
+                                <div class="scan-line"></div>
+                                <div class="sc-bl"></div>
+                                <div class="sc-br"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" id="start-btn" onclick="startCamera()">📷 Start Camera</button>
+                    <button class="btn" id="stop-btn" onclick="stopCamera()">⏹ Stop Camera</button>
+                    <div class="scan-status s-idle" id="scan-status">Press Start to begin.</div>
+                </div>
+
+                <!-- Manual tab -->
+                <div id="manual-tab" style="display:none;">
+                    <div class="manual-input-wrap">
+                        <p class="manual-hint">Find the QR Token on your booking confirmation page.<br><br>Example: <code style="color:var(--accent);">a1b2c3d4-...</code></p>
+                        <input type="text" id="manual-token-input" placeholder="Paste QR token…" autocomplete="off">
+                        <button class="btn btn-primary" onclick="verifyManual()" id="manual-verify-btn">🔍 Verify</button>
+                        <div class="scan-status s-idle" id="manual-status" style="display:none;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── RIGHT: Result ── -->
+        <div class="result-panel panel">
+            <div class="panel-header">📋 Verification Result</div>
+            <div id="result-body" style="height: 100%; display: flex; flex-direction: column;">
+                <div class="result-placeholder" id="result-placeholder">
+                    <div class="icon">🔲</div>
+                    <div>Wait for scan result...</div>
+                </div>
+                <div style="flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+                    <div id="result-content" style="display:none; padding: 1.4rem;"></div>
+                    <div style="padding: 0 1.4rem 1.4rem 1.4rem;">
+                        <button id="reset-btn" onclick="resetSeat()" style="display:none; width:100%; padding:0.85rem; border-radius:10px; border:none; background:var(--accent); color:white; font-family:inherit; font-size:0.95rem; font-weight:700; cursor:pointer; transition: opacity 0.2s;">
+                            🔄 Scan Next Ticket
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js" onerror="this.onerror=null; document.getElementById('jsqr-fallback').src='/static/jsQR.js';" ></script>
+<script id="jsqr-fallback"></script>
+
+<script>
+    function resetSeat() {
+    setSeatOpen(false);
+    document.getElementById('reset-btn').style.display = 'none';
+    document.getElementById('result-placeholder').style.display = 'flex';
+    document.getElementById('result-content').style.display = 'none';
+    document.getElementById('manual-token-input') && (document.getElementById('manual-token-input').value = '');
+    lastToken = '';
+    cooldown = false;
+    if (scanning) setStatus(status, '🔍 Ready to scan…', 's-scanning');
+    else setStatus(status, 'Press Start to begin.', 's-idle');
+}
+/* ── Seat Animation Logic ── */
+const seatGroup = document.getElementById('seat-group');
+const seatBadge = document.getElementById('seat-badge');
+const seatBadgeTxt = document.getElementById('seat-badge-txt');
+
+function setSeatOpen(open) {
+    seatGroup.style.transform = open ? 'rotate(0deg)' : 'rotate(-90deg)';
+    if (open) {
+        seatBadge.className = 'seat-badge open';
+        seatBadgeTxt.textContent = 'Unlocked (Open)';
+    } else {
+        seatBadge.className = 'seat-badge';
+        seatBadgeTxt.textContent = 'Locked (Folded)';
+    }
+}
+
+/* Auto-close seat after a few seconds */
+let seatTimeout = null;
+function triggerSeatOpen() {
+    setSeatOpen(true);
+}
+/* ── Tab switching ── */
+function switchTab(tab) {
+    document.getElementById('camera-tab').style.display = tab === 'camera' ? '' : 'none';
+    document.getElementById('manual-tab').style.display  = tab === 'manual'  ? '' : 'none';
+    document.getElementById('tab-camera').classList.toggle('active', tab === 'camera');
+    document.getElementById('tab-manual').classList.toggle('active', tab === 'manual');
+    document.getElementById('left-header').textContent = tab === 'camera' ? '📷 QR Scanner' : '✍️ Manual Verify';
+    if (tab === 'manual') stopCamera();
+}
+
+/* ── Camera scanner ── */
+const video    = document.getElementById('camera-video');
+const canvas   = document.getElementById('qr-canvas');
+const ctx      = canvas.getContext('2d');
+const overlay  = document.getElementById('scan-overlay');
+const status   = document.getElementById('scan-status');
+const startBtn = document.getElementById('start-btn');
+const stopBtn  = document.getElementById('stop-btn');
+const placeholder = document.getElementById('cam-placeholder');
+
+let stream = null, scanning = false, cooldown = false, lastToken = '';
+const MAX_CANVAS_SIZE = 400;
+let barcodeDetector = null;
+
+if ('BarcodeDetector' in window) {
+    barcodeDetector = new BarcodeDetector({ formats: ['qr_code'] });
+}
+
+function setStatus(el, msg, cls) {
+    el.textContent = msg; el.className = 'scan-status ' + cls; el.style.display = 'flex';
+}
+
+async function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setStatus(status, '❌ Camera not supported. Use Manual Token.', 's-error');
+        return;
+    }
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ 
+            video: { facingMode: 'environment', width: { ideal: 720 }, height: { ideal: 720 } } 
+        });
+        video.srcObject = stream;
+        await video.play();
+
+        placeholder.style.display = 'none';
+        video.style.display       = 'block';
+        overlay.style.display     = 'flex';
+        startBtn.style.display    = 'none';
+        stopBtn.style.display     = 'flex';
+        scanning = true;
+        lastToken = '';
+        setStatus(status, '🔍 Scanning for QR…', 's-scanning');
+        requestAnimationFrame(tick);
+    } catch (e) {
+        setStatus(status, '❌ Cannot open camera: ' + e.message, 's-error');
+    }
+}
+
+function stopCamera() {
+    scanning = false;
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    video.srcObject = null;
+    video.style.display     = 'none';
+    placeholder.style.display = 'flex';
+    overlay.style.display   = 'none';
+    startBtn.style.display  = 'flex';
+    stopBtn.style.display   = 'none';
+    setStatus(status, '📷 Camera stopped.', 's-idle');
+    lastToken = '';
+}
+
+function tick() {
+    if (!scanning) return;
+    if (video.readyState >= video.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
+        if (barcodeDetector) {
+            barcodeDetector.detect(video).then(barcodes => {
+                if (barcodes.length > 0) {
+                    const code = barcodes[0].rawValue;
+                    if (code && code !== lastToken && !cooldown) {
+                        lastToken = code; handleToken(code.trim(), status);
+                    }
+                }
+            }).catch(err => runJsQrFallback());
+        } else {
+            runJsQrFallback();
+        }
+    }
+    setTimeout(() => requestAnimationFrame(tick), barcodeDetector ? 0 : 100);
+}
+
+function runJsQrFallback() {
+    const ratio = Math.min(MAX_CANVAS_SIZE / video.videoWidth, MAX_CANVAS_SIZE / video.videoHeight);
+    canvas.width = video.videoWidth * ratio;
+    canvas.height = video.videoHeight * ratio;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    try {
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = window.jsQR ? jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' }) : null;
+        if (code && code.data && code.data !== lastToken && !cooldown) {
+            lastToken = code.data; handleToken(code.data.trim(), status);
+        }
+    } catch (_) {}
+}
+
+/* ── Manual verify ── */
+function verifyManual() {
+    const inp = document.getElementById('manual-token-input');
+    const st  = document.getElementById('manual-status');
+    const token = inp.value.trim();
+    if (!token) { setStatus(st, '⚠️ Please enter a token.', 's-error'); return; }
+    handleToken(token, st);
+}
+document.getElementById('manual-token-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') verifyManual();
+});
+
+/* ── Shared verify logic ── */
+async function handleToken(token, statusEl) {
+    cooldown = true;
+    setStatus(statusEl, '⏳ Verifying…', 's-scanning');
+    showResult('<div style="padding:1.5rem;color:var(--muted);text-align:center;">⏳ Checking ticket…</div>');
+    setSeatOpen(false); // Reset seat
+
+    try {
+        const resp = await fetch(`/api/verify-qr/?token=${encodeURIComponent(token)}&mark_used=1`);
+        if (!resp.ok) throw new Error('Server error ' + resp.status);
+        const data = await resp.json();
+
+        if (data.valid) {
+            setStatus(statusEl, '✅ Valid ticket — Seat Unlocked!', 's-success');
+            triggerSeatOpen(); // Unlock geometry!
+            showResult(`
+                <div class="badge badge-ok">✅ VALID — ADMITTED</div>
+                <div class="result-grid">
+                    <div class="rf" style="grid-column:1/-1;"><label>Movie</label><span>${esc(data.movie)}</span></div>
+                    <div class="rf"><label>Seat</label><span class="seat-big">${esc(data.seat)}</span></div>
+                    <div class="rf"><label>Guest</label><span>${esc(data.user)}</span></div>
+                    <div class="rf"><label>Status</label><span style="color:#2ed573;">✅ Admitted</span></div>
+                    <div class="rf"><label>Booked At</label><span>${esc(data.booked_at)}</span></div>
+                </div>
+            `);
+        } else if (data.already_used) {
+            setStatus(statusEl, '🟠 Already used', 's-used');
+            showResult(`
+                <div class="badge badge-used">🟠 ALREADY USED</div>
+                <div class="result-grid">
+                    <div class="rf" style="grid-column:1/-1;"><label>Movie</label><span>${esc(data.movie)}</span></div>
+                    <div class="rf"><label>Seat</label><span class="seat-big">${esc(data.seat)}</span></div>
+                    <div class="rf"><label>Guest</label><span>${esc(data.user)}</span></div>
+                </div>
+                <p style="margin-top:1rem;color:#ff9f43;font-size:0.85rem;">⚠️ This ticket has already been used. Seat remains locked.</p>
+            `);
+        } else {
+            setStatus(statusEl, '❌ ' + (data.error || 'Invalid ticket'), 's-error');
+            showResult(`
+                <div class="badge badge-invalid">❌ INVALID</div>
+                <p style="color:#ff6b6b;font-size:0.9rem;">${esc(data.error || 'Unknown error. Seat remains locked.')}</p>
+            `);
+        }
+    } catch (e) {
+        setStatus(statusEl, '❌ Network error', 's-error');
+        showResult(`<div class="badge badge-invalid">❌ ERROR</div><p style="color:#ff6b6b;">${esc(e.message)}</p>`);
+    }
+
+    // Show reset button so user can acknowledge and scan next
+    document.getElementById('reset-btn').style.display = 'block';
+}
+
+function showResult(html) {
+    document.getElementById('result-placeholder').style.display = 'none';
+    const rc = document.getElementById('result-content');
+    rc.style.display = 'block';
+    rc.innerHTML = html;
+}
+
+function esc(s) {
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+window.addEventListener('load', () => {
+    if (!window.jsQR) {
+        setStatus(status, '⚠️ QR library failed to load. Use Manual Token tab.', 's-error');
+        document.getElementById('start-btn').disabled = true;
+    }
+});
+</script>
+{% endblock %}
